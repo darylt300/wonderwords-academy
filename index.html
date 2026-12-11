@@ -24,9 +24,33 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;ma
 .view{display:none}.view.active{display:block}.back{background:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-weight:900;margin:10px 0 18px}.activity{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(18px,4vw,30px);box-shadow:var(--shadow);max-width:820px;margin:0 auto}.activity h2{font-size:28px;margin:4px 0}.sub{color:var(--muted);margin-top:5px}.bigprompt{font-size:clamp(34px,6vw,54px);font-weight:950;text-align:center;padding:24px 8px}.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:16px 0}.choice,.wordtile{background:#f1f5fb;border:2px solid #e2e9f3;border-radius:16px;padding:13px 18px;font-size:20px;font-weight:900;color:var(--ink)}.choice:hover,.wordtile:hover{border-color:#86bff1;background:#eaf6ff}.choice.correct{background:#e0f7e8;border-color:#65c88b}.choice.wrong{background:#ffe6e6;border-color:#ed9a9a}.action{background:#355fba;color:#fff;border-radius:14px;padding:13px 19px;font-weight:900;box-shadow:0 5px 0 #24478f}.action:disabled{opacity:.45;cursor:not-allowed}.soft{background:#eef3fb;color:#30415e;border-radius:13px;padding:12px 16px;font-weight:900}.feedback{text-align:center;font-weight:900;min-height:28px;margin:12px}.wordbank,.answerline{min-height:64px;border:2px dashed #cbd6e5;border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:12px 0}.answerline{background:#f9fbff}.story{font-size:24px;line-height:1.7;background:#fff8e5;border-radius:18px;padding:22px;margin:18px 0}.letter{font-size:100px;text-align:center;font-weight:1000;color:#5a78c8}.footer{text-align:center;color:#8a94a6;font-size:12px;padding:24px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f5f7fc;border-radius:16px;padding:15px;text-align:center}.stat b{font-size:28px;display:block}.parent-note{background:#fff8e5;padding:13px;border-radius:14px;color:#69542a;font-size:13px;line-height:1.5}
 @media(max-width:800px){.worlds{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.mascot{display:none}.bottom-grid{grid-template-columns:1fr}}
 @media(max-width:430px){.app{padding:13px}.world{padding:15px;min-height:155px}.brand{font-size:19px}.pill{font-size:12px;padding:8px 10px}.stats{grid-template-columns:1fr 1fr}}
+
+/* Simple family password screen (client-side convenience lock, not strong security). */
+#passwordGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#e5f4ff,#f2eaff 55%,#fff1dc);}
+#passwordGate[hidden]{display:none!important}
+.gate-card{width:min(100%,430px);background:#fff;border:1px solid #e6eaf2;border-radius:26px;padding:28px;box-shadow:0 18px 55px rgba(44,65,99,.18);text-align:center}
+.gate-logo{font-size:54px}.gate-card h1{font-size:26px;margin:8px 0}.gate-card p{color:#68758b;line-height:1.5}.gate-card input{width:100%;padding:14px;border:1px solid #cbd6e5;border-radius:13px;font:inherit;margin:7px 0}.gate-card button{width:100%;margin-top:10px;padding:14px;border-radius:13px;background:#355fba;color:#fff;font-weight:900}.gate-card .gate-secondary{background:#eef3fb;color:#30415e}.gate-error{color:#a33b36;min-height:22px;font-weight:800;font-size:14px}.gate-warning{font-size:12px!important;background:#fff8e5;border-radius:12px;padding:10px}
+
 </style>
 </head>
 <body>
+
+<div id="passwordGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <div class="gate-logo">🌈</div>
+    <h1 id="gateTitle">Welcome to WonderWords Academy</h1>
+    <p id="gateMessage">Create a family password to open the learning games.</p>
+    <form id="gateForm">
+      <input id="gatePassword" type="password" autocomplete="current-password" minlength="4" placeholder="Family password" required>
+      <input id="gateConfirm" type="password" autocomplete="new-password" minlength="4" placeholder="Confirm password" hidden>
+      <button id="gateSubmit" type="submit">Set family password</button>
+    </form>
+    <div id="gateError" class="gate-error" aria-live="polite"></div>
+    <button id="gateReset" class="gate-secondary" type="button" hidden>Forgot password? Reset this device</button>
+    <p class="gate-warning">This is a simple convenience lock. Because this website's code is public, it is not strong security and can be bypassed by someone who knows how to inspect website code.</p>
+  </div>
+</div>
+
 <div class="app">
 <header><div class="brand"><div class="logo">🌈</div><span>WonderWords <span style="color:#8b79ce">Academy</span></span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="pill" id="connectionStatus" aria-live="polite">● Checking connection</span><button class="pill" id="installBtn" style="display:none">＋ Install app</button><button class="pill" id="parentBtn">👨‍👩‍👧 Parent area</button></div></header>
 <div id="offlineNotice" class="parent-note" style="display:none;margin-bottom:14px" role="status">You are offline. Lessons and saved progress still work. Parent alerts will be sent when this device reconnects and opens the app.</div>
@@ -100,5 +124,49 @@ function feelingsGame(c){c.innerHTML=`<div class="eyebrow">Feelings & Words</div
 function reviewGame(c){c.innerHTML=`<div class="eyebrow">Your learning celebrations</div><h2>Look at your stars! 🏆</h2><div class="stats" style="margin:20px 0"><div class="stat"><b>${data.stars}</b><span>Stars</span></div><div class="stat"><b>${data.games}</b><span>Activities</span></div><div class="stat"><b>${data.sentences}</b><span>Sentences</span></div></div><p class="sub">Every try is a reason to celebrate. Keep exploring!</p><div style="text-align:center;margin-top:20px"><button class="action" onclick="goHome()">Back to home</button></div>`}
 function resetProgress(){if(confirm('Reset all WonderWords progress saved on this device?')){data={...defaults,done:[]};save();updateStats()}}
 updateStats();
+</script>
+
+<script>
+(()=>{
+ const KEY='wonderwords-family-password-hash-v1';
+ const gate=document.getElementById('passwordGate');
+ const form=document.getElementById('gateForm');
+ const pass=document.getElementById('gatePassword');
+ const confirm=document.getElementById('gateConfirm');
+ const submit=document.getElementById('gateSubmit');
+ const message=document.getElementById('gateMessage');
+ const error=document.getElementById('gateError');
+ const reset=document.getElementById('gateReset');
+ const encoder=new TextEncoder();
+ async function digest(value){
+   if(!window.crypto||!crypto.subtle) throw new Error('Secure password setup requires the website to be opened over HTTPS.');
+   const bytes=await crypto.subtle.digest('SHA-256',encoder.encode(value));
+   return Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ function unlock(){sessionStorage.setItem('wonderwords-unlocked','yes');gate.hidden=true;document.querySelector('.app').style.visibility='visible';}
+ function init(){
+   document.querySelector('.app').style.visibility='hidden';
+   if(sessionStorage.getItem('wonderwords-unlocked')==='yes'){gate.hidden=true;document.querySelector('.app').style.visibility='visible';return;}
+   gate.hidden=false;
+   const exists=!!localStorage.getItem(KEY);
+   message.textContent=exists?'Enter your family password to continue.':'Create a family password to open the learning games.';
+   submit.textContent=exists?'Unlock WonderWords':'Set family password';
+   confirm.hidden=exists;reset.hidden=!exists;pass.autocomplete=exists?'current-password':'new-password';
+   setTimeout(()=>pass.focus(),100);
+ }
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();error.textContent='';
+   const value=pass.value;
+   if(value.length<4){error.textContent='Please use at least 4 characters.';return;}
+   try{
+     const saved=localStorage.getItem(KEY);
+     if(saved){if(await digest(value)===saved){pass.value='';unlock();}else{error.textContent='That password did not match. Please try again.';pass.select();}}
+     else{if(value!==confirm.value){error.textContent='The passwords do not match.';confirm.focus();return;}localStorage.setItem(KEY,await digest(value));pass.value='';confirm.value='';unlock();}
+   }catch(err){error.textContent=err.message||'Unable to check the password.';}
+ });
+ reset.addEventListener('click',()=>{if(confirmReset()){localStorage.removeItem(KEY);sessionStorage.removeItem('wonderwords-unlocked');pass.value='';confirm.value='';init();error.textContent='Create a new family password.';}});
+ function confirmReset(){return window.confirm('Reset the family password on this device? Learning progress and parent email settings will remain saved.');}
+ init();
+})();
 </script>
 </body></html>
