@@ -41,13 +41,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;ma
     <h1 id="gateTitle">Welcome to WonderWords Academy</h1>
     <p id="gateMessage">Create a family password to open the learning games.</p>
     <form id="gateForm">
-      <input id="gatePassword" type="password" autocomplete="current-password" minlength="4" placeholder="Family password" required>
-      <input id="gateConfirm" type="password" autocomplete="new-password" minlength="4" placeholder="Confirm password" hidden>
-      <button id="gateSubmit" type="submit">Set family password</button>
+      <input id="gateEmail" type="email" autocomplete="username" value="xael9ith@gmail.com" placeholder="Family email" required>
+      <input id="gatePassword" type="password" autocomplete="current-password" placeholder="Family password" required>
+      <button id="gateSubmit" type="submit">Sign in</button>
     </form>
     <div id="gateError" class="gate-error" aria-live="polite"></div>
-    <button id="gateReset" class="gate-secondary" type="button" hidden>Forgot password? Reset this device</button>
-    <p class="gate-warning">This is a simple convenience lock. Because this website's code is public, it is not strong security and can be bypassed by someone who knows how to inspect website code.</p>
+    <p class="gate-warning">Sign in with your family account. The same login works on your computer, tablet and phone.</p>
   </div>
 </div>
 
@@ -70,7 +69,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;ma
 <div class="bottom-grid"><section class="panel"><h3>🌟 Today's little missions</h3><div class="mission"><span class="mi">🔤</span><div><strong>Explore a letter</strong><small>Find a letter and its sound</small></div><span class="tag">+1 star</span></div><div class="mission"><span class="mi">🧩</span><div><strong>Build a sentence</strong><small>Put the words in order</small></div><span class="tag">+2 stars</span></div><div class="mission"><span class="mi">📖</span><div><strong>Enjoy a little story</strong><small>Listen and answer a question</small></div><span class="tag">+2 stars</span></div></section><section class="panel"><h3>💛 Grown-up note</h3><p style="color:#68758b;line-height:1.6;margin-bottom:12px">Short, cheerful sessions work beautifully. Celebrate effort, talk about pictures together and let your child answer at their own pace.</p><div class="parent-note">This starter version saves stars and activity results only in this browser on this device. No child account or personal information is collected.</div></section></div>
 </main>
 <section id="game" class="view"><button class="back" onclick="goHome()">← Home</button><div class="activity" id="gameContent"></div></section>
-<section id="parent" class="view"><button class="back" onclick="goHome()">← Home</button><div class="activity"><div class="eyebrow">Grown-up space</div><h2>Learning snapshot 📊</h2><p class="sub">A simple view of activities completed on this device.</p><div class="stats" style="margin:20px 0"><div class="stat"><b id="pStars">0</b><span>Stars earned</span></div><div class="stat"><b id="pGames">0</b><span>Activities tried</span></div><div class="stat"><b id="pSentences">0</b><span>Sentences built</span></div></div><h3>Practice ideas</h3><ul style="line-height:1.9;color:#58677f"><li>Ask your child to tell you one more thing about a story picture.</li><li>Build a sentence together, then say it in a funny voice.</li><li>Connect a new word to something in your home.</li></ul><div class="parent-note">Speech practice uses your browser’s speech recognition when supported. After 4 incorrect tries on a word or sentence, the app displays a help alert and says “Help me please.” Scores are playful practice signals, not a developmental assessment.</div>
+<section id="parent" class="view"><button class="back" onclick="goHome()">← Home</button><div class="activity"><div class="eyebrow">Grown-up space</div><h2>Learning snapshot 📊</h2><p class="sub">A simple view of activities completed on this device.</p><div class="stats" style="margin:20px 0"><div class="stat"><b id="pStars">0</b><span>Stars earned</span></div><div class="stat"><b id="pGames">0</b><span>Activities tried</span></div><div class="stat"><b id="pSentences">0</b><span>Sentences built</span></div></div><button class="soft" style="margin:0 0 16px" onclick="wonderWordsSignOut()">Sign out</button><h3>Practice ideas</h3><ul style="line-height:1.9;color:#58677f"><li>Ask your child to tell you one more thing about a story picture.</li><li>Build a sentence together, then say it in a funny voice.</li><li>Connect a new word to something in your home.</li></ul><div class="parent-note">Speech practice uses your browser’s speech recognition when supported. After 4 incorrect tries on a word or sentence, the app displays a help alert and says “Help me please.” Scores are playful practice signals, not a developmental assessment.</div>
 <h3 style="margin-top:24px">Parent email notifications ✉️</h3>
 <p class="sub">Manage the addresses that should receive a help message. These settings are saved on this device.</p>
 <div id="parentEmailList" style="display:grid;gap:10px;margin:14px 0"></div>
@@ -79,6 +78,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;ma
 <button class="soft" style="margin-top:16px" onclick="resetProgress()">Reset this device's progress</button></div></section>
 <div class="footer">Made for curious little minds • WonderWords Academy</div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const defaults={stars:0,games:0,sentences:0,done:[]};
 let data={...defaults,...JSON.parse(localStorage.getItem('wonderwords-progress')||'{}')};
@@ -128,45 +128,36 @@ updateStats();
 
 <script>
 (()=>{
- const KEY='wonderwords-family-password-hash-v1';
- const gate=document.getElementById('passwordGate');
- const form=document.getElementById('gateForm');
- const pass=document.getElementById('gatePassword');
- const confirm=document.getElementById('gateConfirm');
- const submit=document.getElementById('gateSubmit');
- const message=document.getElementById('gateMessage');
- const error=document.getElementById('gateError');
- const reset=document.getElementById('gateReset');
- const encoder=new TextEncoder();
- async function digest(value){
-   if(!window.crypto||!crypto.subtle) throw new Error('Secure password setup requires the website to be opened over HTTPS.');
-   const bytes=await crypto.subtle.digest('SHA-256',encoder.encode(value));
-   return Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
- }
- function unlock(){sessionStorage.setItem('wonderwords-unlocked','yes');gate.hidden=true;document.querySelector('.app').style.visibility='visible';}
- function init(){
-   document.querySelector('.app').style.visibility='hidden';
-   if(sessionStorage.getItem('wonderwords-unlocked')==='yes'){gate.hidden=true;document.querySelector('.app').style.visibility='visible';return;}
-   gate.hidden=false;
-   const exists=!!localStorage.getItem(KEY);
-   message.textContent=exists?'Enter your family password to continue.':'Create a family password to open the learning games.';
-   submit.textContent=exists?'Unlock WonderWords':'Set family password';
-   confirm.hidden=exists;reset.hidden=!exists;pass.autocomplete=exists?'current-password':'new-password';
-   setTimeout(()=>pass.focus(),100);
- }
- form.addEventListener('submit',async e=>{
-   e.preventDefault();error.textContent='';
-   const value=pass.value;
-   if(value.length<4){error.textContent='Please use at least 4 characters.';return;}
-   try{
-     const saved=localStorage.getItem(KEY);
-     if(saved){if(await digest(value)===saved){pass.value='';unlock();}else{error.textContent='That password did not match. Please try again.';pass.select();}}
-     else{if(value!==confirm.value){error.textContent='The passwords do not match.';confirm.focus();return;}localStorage.setItem(KEY,await digest(value));pass.value='';confirm.value='';unlock();}
-   }catch(err){error.textContent=err.message||'Unable to check the password.';}
- });
- reset.addEventListener('click',()=>{if(confirmReset()){localStorage.removeItem(KEY);sessionStorage.removeItem('wonderwords-unlocked');pass.value='';confirm.value='';init();error.textContent='Create a new family password.';}});
- function confirmReset(){return window.confirm('Reset the family password on this device? Learning progress and parent email settings will remain saved.');}
- init();
+  const SUPABASE_URL='https://vutnpcwshmvtzsebfqve.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY='sb_publishable_lpX_psCV6hh7KfG2qmwJBw_reeBsRii';
+  const gate=document.getElementById('passwordGate');
+  const form=document.getElementById('gateForm');
+  const email=document.getElementById('gateEmail');
+  const pass=document.getElementById('gatePassword');
+  const submit=document.getElementById('gateSubmit');
+  const message=document.getElementById('gateMessage');
+  const error=document.getElementById('gateError');
+  const app=document.querySelector('.app');
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+  function showGate(text){gate.hidden=false;app.style.visibility='hidden';message.textContent=text||'Sign in with your family email and password.';}
+  function unlock(){gate.hidden=true;app.style.visibility='visible';updateConnectionStatus();}
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();error.textContent='';submit.disabled=true;submit.textContent='Signing in…';
+    try{
+      const {error:loginError}=await client.auth.signInWithPassword({email:email.value.trim(),password:pass.value});
+      if(loginError) throw loginError;
+      pass.value='';unlock();
+    }catch(err){error.textContent=err.message==='Invalid login credentials'?'Email or password is incorrect. Please try again.':(err.message||'Unable to sign in. Please try again.');}
+    finally{submit.disabled=false;submit.textContent='Sign in';}
+  });
+  client.auth.onAuthStateChange((_event,session)=>{if(session)unlock();else showGate('Sign in with your family email and password.');});
+  client.auth.getSession().then(({data,error:sessionError})=>{
+    if(sessionError){showGate('Please sign in to continue.');return;}
+    if(data.session)unlock();else showGate('Sign in with your family email and password.');
+  });
+  window.wonderWordsSignOut=async()=>{await client.auth.signOut();showGate('You have signed out. Please sign in again.');};
 })();
 </script>
 </body></html>
